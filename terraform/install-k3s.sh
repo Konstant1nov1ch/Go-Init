@@ -14,18 +14,30 @@ case "$(uname -m)" in
 esac
 
 release="https://github.com/k3s-io/k3s/releases/download/$version"
-curl -fsSL --retry 3 --max-time 180 "$release/k3s$suffix" -o "$download/k3s$suffix"
-curl -fsSL --retry 3 --max-time 60 "$release/sha256sum-$arch.txt" -o "$download/checksums"
+if [[ -n "${GO_INIT_K3S_ASSETS:-}" ]]; then
+  cp "$GO_INIT_K3S_ASSETS/k3s$suffix" "$download/k3s$suffix"
+  cp "$GO_INIT_K3S_ASSETS/sha256sum-$arch.txt" "$download/checksums"
+  cp "$GO_INIT_K3S_ASSETS/install.sh" "$download/install.sh"
+else
+  curl -fsSL --retry 3 --max-time 180 "$release/k3s$suffix" -o "$download/k3s$suffix"
+  curl -fsSL --retry 3 --max-time 60 "$release/sha256sum-$arch.txt" -o "$download/checksums"
+  curl -fsSL --retry 3 --max-time 60 "https://raw.githubusercontent.com/k3s-io/k3s/$version/install.sh" -o "$download/install.sh"
+fi
 (
   cd "$download"
   awk -v file="k3s$suffix" '$2 == file { print }' checksums | shasum -a 256 -c
 )
-curl -fsSL --retry 3 --max-time 60 "https://raw.githubusercontent.com/k3s-io/k3s/$version/install.sh" -o "$download/install.sh"
 
 for vm in "$control" "$worker"; do
   limactl copy "$download/k3s$suffix" "$vm:/tmp/go-init-k3s"
   limactl copy "$download/install.sh" "$vm:/tmp/go-init-install-k3s.sh"
   limactl shell "$vm" sudo install -m 755 /tmp/go-init-k3s /usr/local/bin/k3s
+  limactl shell "$vm" sudo install -D -m 644 /dev/stdin     /var/lib/rancher/k3s/agent/etc/kubelet.conf.d/20-go-init.conf <<'YAML'
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+serializeImagePulls: false
+maxParallelImagePulls: 6
+YAML
 done
 
 limactl shell "$control" bash -se <<'GUEST'

@@ -12,6 +12,8 @@ import './App.css';
 import { debugCorsConnection } from './utils/corsDebug';
 import { useEffect, useState } from 'react';
 
+const revision = import.meta.env.VITE_BUILD_REVISION;
+
 /* ---- фирменная тема Go-cyan ---- */
 const theme = createTheme({
   palette: {

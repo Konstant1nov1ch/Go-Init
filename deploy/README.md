@@ -17,7 +17,7 @@ bash deploy/bootstrap.sh /path/to/private/stand-credentials
 
 `bootstrap.sh` создаёт секреты из отдельных локальных файлов. При повторном запуске нужно использовать ту же директорию. Пароль `demo` лежит в файле `demo`, пароль Grafana для пользователя `admin` — в файле `grafana`.
 
-GitHub Actions на `main` проверяет Go-сервисы и собирает фронтенд. Четыре контейнера для Linux ARM64 публикуются в GHCR с полным SHA коммита. После успешной сборки workflow обновляет ветку `stand`. Flux опрашивает её из кластера, применяет манифесты и ждёт готовности подов. Для первого запуска нужна хотя бы одна успешная сборка и доступ к образам в GHCR.
+GitHub Actions на `main` проверяет Go-сервисы и собирает фронтенд. Четыре образа приложения для Linux ARM64 публикуются в GHCR с полным SHA коммита. После успешной сборки workflow обновляет ветку `stand`. Flux опрашивает её из кластера, применяет манифесты и ждёт готовности подов. Для первого запуска нужна хотя бы одна успешная сборка и доступ к образам в GHCR.
 
 ```bash
 kubectl -n go-init get pod,pvc
@@ -32,4 +32,4 @@ python3 deploy/smoke.py http://127.0.0.1:18080 /path/to/private/stand-credential
 kubectl -n monitoring port-forward svc/monitoring-grafana 13000:80
 ```
 
-В Grafana открыть [Go-Init / стенд](http://127.0.0.1:13000/d/go-init-stand). Prometheus хранит данные три дня. Alertmanager получает правила для недоступных реплик и заполнения диска.
+В Grafana открыть [Go-Init / стенд](http://127.0.0.1:13000/d/go-init-stand). Prometheus хранит данные три дня. Prometheus проверяет доступность реплик и заполнение диска. Сработавшие алерты видны в Alertmanager.

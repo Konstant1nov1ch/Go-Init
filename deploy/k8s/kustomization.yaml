@@ -4,6 +4,7 @@ namespace: go-init
 resources:
   - apps.yaml
   - data.yaml
+  - kafka-topics.yaml
 configMapGenerator:
   - name: frontend-config
     files:

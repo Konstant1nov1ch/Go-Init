@@ -7,30 +7,33 @@ A microservices-based system for generating Go code templates with customizable 
 
 ## Architecture Overview
 
-The system consists of three main microservices that communicate asynchronously through Kafka:
-
-1. **go-init-manager** - Frontend API interface that receives user requests and manages template status
-2. **go-init-generator** - Creates customized Go template archives based on user specifications
-3. **go-init-publisher** - Stores and serves the generated template archives
+React sends GraphQL requests to `go-init-manager`. The manager stores requests
+and statuses in PostgreSQL and publishes generation jobs to Kafka.
+`go-init-generator` creates a ZIP from the request and streams it over gRPC to
+`go-init-publisher`. The publisher saves the ZIP in MinIO and publishes a
+completion event. The manager then updates the status and download URL in
+PostgreSQL.
 
 ```mermaid
 sequenceDiagram
-    participant User
-    participant Manager as go-init-manager
-    participant Generator as go-init-generator
-    participant Publisher as go-init-publisher
-    participant MinIO
-    
-    User->>Manager: Create template request
-    Manager->>Manager: Store parameters in DB
-    Manager->>Generator: Publish generation event (Kafka)
-    Generator->>Manager: Fetch additional details (gRPC)
-    Generator->>Generator: Generate code template
-    Generator->>Publisher: Stream archive (gRPC)
-    Publisher->>MinIO: Store archive
-    Publisher->>Manager: Publish archive ready event (Kafka)
-    Manager->>Manager: Update status/URL
-    Manager->>User: Return template URL
+    participant UI as React
+    participant M as Manager
+    participant DB as PostgreSQL
+    participant K as Kafka
+    participant G as Generator
+    participant P as Publisher
+    participant S as MinIO
+    UI->>M: Create template (GraphQL)
+    M->>DB: Save request
+    M->>K: go-init-processing
+    K->>G: Request and parameters
+    G->>P: Stream ZIP (gRPC)
+    P->>S: Save ZIP
+    P->>K: go-init-done
+    K->>M: Archive metadata
+    M->>DB: Save status and URL
+    UI->>M: Poll template status
+    M-->>UI: COMPLETED and download URL
 ```
 
 ## Features
@@ -43,7 +46,7 @@ sequenceDiagram
 
 ## Prerequisites
 
-- Go 1.16+
+- Go 1.23.8+
 - Docker and Docker Compose
 - Git
 
@@ -52,8 +55,8 @@ sequenceDiagram
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/yourusername/go-init-diplom.git
-cd go-init-diplom
+git clone https://github.com/Konstant1nov1ch/Go-Init.git
+cd Go-Init
 ```
 
 ### 2. Start Required Infrastructure
@@ -134,7 +137,8 @@ make run
 
 ## Deployment
 
-For production deployment, use the full docker-compose configuration:
+The two-node K3s stand is described in the [deployment guide](deploy/README.md)
+and the [course report](docs/report.md). To run all services locally with Docker Compose:
 
 ```bash
 cd virtualization

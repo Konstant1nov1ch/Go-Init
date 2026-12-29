@@ -1,0 +1,25 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: go-init-kafka-topics
+spec:
+  activeDeadlineSeconds: 240
+  template:
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      containers:
+        - name: create-topics
+          image: apache/kafka:4.1.1
+          command: [/bin/bash, -ec]
+          args:
+            - |
+              kafka_topics=/opt/kafka/bin/kafka-topics.sh
+              broker=go-init-kafka:29092
+              until "$kafka_topics" --bootstrap-server "$broker" --list >/dev/null; do
+                sleep 2
+              done
+              for topic in go-init-processing go-init-done; do
+                "$kafka_topics" --bootstrap-server "$broker" --create --if-not-exists \
+                  --topic "$topic" --partitions 1 --replication-factor 1
+              done
