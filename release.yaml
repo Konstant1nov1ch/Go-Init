@@ -235,7 +235,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       containers:
-      - image: ghcr.io/konstant1nov1ch/go-init-frontend:67793d25fef2b30e21ac45a52de04b6386a29af9
+      - image: ghcr.io/konstant1nov1ch/go-init-frontend:5d809f26edf140c6348a3db8648687e536028789
         name: frontend
         ports:
         - containerPort: 8080
@@ -274,7 +274,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       containers:
-      - image: ghcr.io/konstant1nov1ch/go-init-generator:67793d25fef2b30e21ac45a52de04b6386a29af9
+      - image: ghcr.io/konstant1nov1ch/go-init-generator:5d809f26edf140c6348a3db8648687e536028789
         name: generator
         resources:
           limits:
@@ -315,7 +315,7 @@ spec:
             secretKeyRef:
               key: POSTGRES_PASSWORD
               name: go-init-postgres
-        image: ghcr.io/konstant1nov1ch/go-init-manager:67793d25fef2b30e21ac45a52de04b6386a29af9
+        image: ghcr.io/konstant1nov1ch/go-init-manager:5d809f26edf140c6348a3db8648687e536028789
         name: manager
         ports:
         - containerPort: 60013
@@ -355,7 +355,7 @@ spec:
         envFrom:
         - secretRef:
             name: go-init-minio
-        image: ghcr.io/konstant1nov1ch/go-init-publisher:67793d25fef2b30e21ac45a52de04b6386a29af9
+        image: ghcr.io/konstant1nov1ch/go-init-publisher:5d809f26edf140c6348a3db8648687e536028789
         name: publisher
         ports:
         - containerPort: 60024
@@ -462,7 +462,7 @@ spec:
         envFrom:
         - secretRef:
             name: go-init-minio
-        image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+        image: ghcr.io/konstant1nov1ch/go-init-minio:2025-09-07
         name: minio
         readinessProbe:
           httpGet:
