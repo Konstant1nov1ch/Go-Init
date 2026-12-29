@@ -7,6 +7,7 @@ on:
       - ".github/workflows/stand.yml"
       - ".github/scripts/publish-stand.sh"
       - "deploy/Dockerfile.go*"
+      - "deploy/Dockerfile.minio"
       - "deploy/k8s/**"
       - "frontend/**"
       - "go-init-manager/**"
@@ -67,7 +68,7 @@ jobs:
       packages: write
     strategy:
       matrix:
-        service: [manager, generator, publisher, frontend]
+        service: [manager, generator, publisher, frontend, minio]
     steps:
       - uses: actions/checkout@v4
       - uses: docker/login-action@v3
@@ -84,6 +85,10 @@ jobs:
           if [[ "$SERVICE" == frontend ]]; then
             dockerfile=frontend/docker/Dockerfile.release
             context=frontend
+          elif [[ "$SERVICE" == minio ]]; then
+            image="ghcr.io/${GITHUB_REPOSITORY,,}-minio:2025-09-07"
+            dockerfile=deploy/Dockerfile.minio
+            context=deploy
           else
             dockerfile=deploy/Dockerfile.go
             context=.

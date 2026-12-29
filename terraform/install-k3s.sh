@@ -33,21 +33,21 @@ address=$(hostname -I | awk '{print $1}')
 sudo env INSTALL_K3S_SKIP_DOWNLOAD=true sh /tmp/go-init-install-k3s.sh server \
   --node-name go-init-control --node-ip "$address" \
   --node-taint node-role.kubernetes.io/control-plane=true:NoSchedule \
-  --disable traefik --disable servicelb --tls-san 127.0.0.1
+  --disable traefik --disable servicelb \
+  --tls-san 127.0.0.1 --tls-san lima-go-init-control.internal
 GUEST
 
 limactl shell "$control" sudo cat /var/lib/rancher/k3s/server/node-token |
-  limactl shell "$worker" sudo bash -c '
-    set -euo pipefail
-    umask 077
-    mkdir -p /etc/rancher/k3s
-    cat > /etc/rancher/k3s/go-init-token
-    address=$(hostname -I | awk "{print \$1}")
-    INSTALL_K3S_SKIP_DOWNLOAD=true K3S_URL=https://lima-go-init-control.internal:6443 \
-      K3S_TOKEN_FILE=/etc/rancher/k3s/go-init-token \
-      sh /tmp/go-init-install-k3s.sh agent --node-name go-init-worker --node-ip "$address" \
-      --node-label node-role.kubernetes.io/worker=true
-  '
+  limactl shell "$worker" sudo install -D -m 600 /dev/stdin /etc/rancher/k3s/go-init-token
+
+limactl shell "$worker" sudo bash -se <<'GUEST'
+address=$(hostname -I | awk '{print $1}')
+env INSTALL_K3S_SKIP_DOWNLOAD=true K3S_URL=https://lima-go-init-control.internal:6443 \
+  K3S_TOKEN_FILE=/etc/rancher/k3s/go-init-token \
+  sh /tmp/go-init-install-k3s.sh agent --node-name go-init-worker --node-ip "$address"
+GUEST
 
 limactl shell "$control" sudo k3s kubectl wait node/go-init-control node/go-init-worker \
   --for=condition=Ready --timeout=5m
+limactl shell "$control" sudo k3s kubectl label node go-init-worker \
+  node-role.kubernetes.io/worker=true --overwrite
