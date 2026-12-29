@@ -63,6 +63,7 @@ export default function CreateTemplate() {
     refetchTemplate,
     createTemplate
   } = useTemplates(templateId || undefined);
+  const zipUrl = template?.zipUrl;
 
   /* ------------ форма ------------ */
   const {
@@ -250,7 +251,7 @@ export default function CreateTemplate() {
 
       <Grid container spacing={isLgUp ? 6 : 4}>
         {/* ------ FORM ------- */}
-        <Grid item xs={12} lg={7}>
+        <Grid size={{ xs: 12, lg: 7 }}>
           <Paper sx={{ p: 4, height: '100%' }}>
             <form onSubmit={handleSubmit(onSubmit)}>
               <Controller
@@ -362,7 +363,7 @@ export default function CreateTemplate() {
                   type="submit"
                   variant="contained"
                   loading={isSubmitting}
-                  disabled={templateId && template?.status !== TemplateStatus.FAILED}
+                  disabled={Boolean(templateId) && template?.status !== TemplateStatus.FAILED}
                 >
                   Generate template
                 </LoadingButton>
@@ -372,7 +373,7 @@ export default function CreateTemplate() {
         </Grid>
 
         {/* ------ PREVIEW ------- */}
-        <Grid item xs={12} lg={5}>
+        <Grid size={{ xs: 12, lg: 5 }}>
           <Paper
             sx={{
               p: 4,
@@ -419,19 +420,19 @@ export default function CreateTemplate() {
               )}
             </Box>
 
-                        {template?.zipUrl && (
+            {zipUrl && (
               <Button
                 variant="contained"
                 startIcon={<DownloadIcon />}
                 sx={{ mt: 3 }}
                 onClick={async () => {
                   try {
-                    const response = await fetch(template.zipUrl);
+                    const response = await fetch(zipUrl);
                     if (!response.ok) {
                       throw new Error(`Ошибка загрузки: ${response.statusText}`);
                     }
                     const blob = await response.blob();
-                    const filename = `${w.name || template.name || 'template'}.zip`;
+                    const filename = `${w.name || template?.name || 'template'}.zip`;
                     const blobURL = window.URL.createObjectURL(blob);
 
                     const link = document.createElement('a');

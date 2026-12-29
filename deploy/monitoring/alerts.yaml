@@ -1,0 +1,25 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: go-init
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: go-init
+      rules:
+        - alert: GoInitDeploymentUnavailable
+          expr: kube_deployment_spec_replicas{namespace="go-init"} > kube_deployment_status_replicas_available{namespace="go-init"}
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Не все реплики {{ $labels.deployment }} доступны"
+        - alert: GoInitNodeDiskLow
+          expr: node_filesystem_avail_bytes{job="node-exporter",mountpoint="/"} / node_filesystem_size_bytes{job="node-exporter",mountpoint="/"} < 0.15
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "На узле {{ $labels.instance }} осталось меньше 15% места"
