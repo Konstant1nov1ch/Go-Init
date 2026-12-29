@@ -107,7 +107,7 @@ export default function App() {
 
               {/* ---------- FOOTER ---------- */}
               <footer className="app-footer">
-                <p>&copy; 2025 Go init — template generator</p>
+                <p>&copy; 2025 Go init — template generator{revision && ` · Build ${revision.slice(0, 7)}`}</p>
               </footer>
             </div>
           </Router>
