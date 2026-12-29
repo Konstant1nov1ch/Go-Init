@@ -1,6 +1,8 @@
 package config
 
 import (
+	"os"
+
 	"gitlab.com/go-init/go-init-common/default/grpcpkg"
 	"gitlab.com/go-init/go-init-common/default/kafka"
 	"gitlab.com/go-init/go-init-common/default/logger"
@@ -23,7 +25,10 @@ type AppConfig struct {
 
 func GetConfig() *AppConfig {
 	config := &AppConfig{}
-	c.OpenConfig(&config)
+	c.OpenConfig(config)
+	if password, ok := os.LookupEnv("POSTGRES_PASSWORD"); ok {
+		config.Database.Password = password
+	}
 	defaults.SetDefaults(&config.Logger)
 	return config
 }

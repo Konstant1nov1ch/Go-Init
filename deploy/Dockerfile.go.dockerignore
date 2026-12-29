@@ -1,0 +1,14 @@
+**
+!go-init-manager/
+!go-init-generator/
+!go-init-publisher/
+!go-init-*/cmd/
+!go-init-*/cmd/**
+!go-init-*/config/
+!go-init-*/config/**
+!go-init-*/internal/
+!go-init-*/internal/**
+!go-init-*/pkg/
+!go-init-*/pkg/**
+!go-init-*/go.mod
+!go-init-*/go.sum

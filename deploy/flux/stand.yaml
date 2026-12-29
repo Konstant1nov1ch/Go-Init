@@ -1,0 +1,59 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: go-init
+  namespace: go-init
+spec:
+  interval: 30s
+  url: https://github.com/Konstant1nov1ch/Go-Init.git
+  ref:
+    branch: stand
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: go-init-deployer
+  namespace: go-init
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: go-init-deployer
+  namespace: go-init
+rules:
+  - apiGroups: [""]
+    resources: [configmaps, services, pods, persistentvolumeclaims]
+    verbs: [get, list, watch, create, patch, delete]
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets, replicasets]
+    verbs: [get, list, watch, create, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: go-init-deployer
+  namespace: go-init
+subjects:
+  - kind: ServiceAccount
+    name: go-init-deployer
+    namespace: go-init
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: go-init-deployer
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: go-init
+  namespace: go-init
+spec:
+  interval: 30s
+  path: ./
+  prune: true
+  wait: true
+  timeout: 5m
+  serviceAccountName: go-init-deployer
+  sourceRef:
+    kind: GitRepository
+    name: go-init

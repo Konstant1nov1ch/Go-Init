@@ -1,6 +1,8 @@
 package config
 
 import (
+	"os"
+
 	"gitlab.com/go-init/go-init-common/default/grpcpkg"
 	"gitlab.com/go-init/go-init-common/default/kafka"
 	"gitlab.com/go-init/go-init-common/default/logger"
@@ -25,7 +27,13 @@ type AppConfig struct {
 
 func GetConfig() *AppConfig {
 	config := &AppConfig{}
-	c.OpenConfig(&config)
+	c.OpenConfig(config)
+	if user, ok := os.LookupEnv("MINIO_ROOT_USER"); ok {
+		config.MinIO.AccessKeyID = user
+	}
+	if password, ok := os.LookupEnv("MINIO_ROOT_PASSWORD"); ok {
+		config.MinIO.SecretAccessKey = password
+	}
 	defaults.SetDefaults(&config.Logger)
 	return config
 }

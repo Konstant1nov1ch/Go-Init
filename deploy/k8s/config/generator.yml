@@ -1,0 +1,17 @@
+grpc_client:
+  service_id: go-init-publisher
+  address: "go-init-publisher:60024"
+  use_tls: false
+logger:
+  level: INFO
+  format: json
+kafka:
+  enabled: true
+  addresses: ["go-init-kafka:29092"]
+  consumer_config:
+    enabled: true
+    group_id: go-init-generator-group
+    topics:
+      - id: go-init-processing
+        name: go-init-processing
+        is_enabled: true

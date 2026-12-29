@@ -1,0 +1,10 @@
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+ARG REVISION=local
+RUN npm run build && printf '{"revision":"%s"}\n' "$REVISION" > dist/version.json
+
+FROM nginx:1.28-alpine
+COPY --from=build /app/dist /usr/share/nginx/html

@@ -1,0 +1,16 @@
+base:
+- template:_images/ubuntu-24.04
+vmType: vz
+cpus: ${cpus}
+memory: ${memory}
+disk: ${disk}
+mounts: []
+containerd:
+  system: false
+  user: false
+networks:
+- lima: user-v2
+portForwards:
+- guestPort: ${guest_port}
+  hostPort: ${host_port}
+  hostIP: "127.0.0.1"

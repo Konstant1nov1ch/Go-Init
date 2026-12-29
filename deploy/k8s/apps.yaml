@@ -1,0 +1,158 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: go-init-frontend
+spec:
+  selector:
+    matchLabels: {app: go-init-frontend}
+  template:
+    metadata:
+      labels: {app: go-init-frontend}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: frontend
+          image: go-init/frontend
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/conf.d
+              readOnly: true
+            - name: demo-auth
+              mountPath: /etc/demo
+              readOnly: true
+      volumes:
+        - name: config
+          configMap: {name: frontend-config}
+        - name: demo-auth
+          secret: {secretName: go-init-demo-auth}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: go-init-frontend
+spec:
+  type: NodePort
+  selector: {app: go-init-frontend}
+  ports:
+    - port: 8080
+      nodePort: 30080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: go-init-manager
+spec:
+  selector:
+    matchLabels: {app: go-init-manager}
+  template:
+    metadata:
+      labels: {app: go-init-manager}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: manager
+          image: go-init/manager
+          ports:
+            - containerPort: 60013
+            - containerPort: 60014
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: go-init-postgres, key: POSTGRES_PASSWORD}
+          readinessProbe:
+            tcpSocket: {port: 60013}
+          volumeMounts:
+            - name: config
+              mountPath: /service/config.yml
+              subPath: config.yml
+              readOnly: true
+      volumes:
+        - name: config
+          configMap: {name: manager-config}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: go-init-manager
+spec:
+  selector: {app: go-init-manager}
+  ports:
+    - name: graphql
+      port: 60013
+    - name: grpc
+      port: 60014
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: go-init-generator
+spec:
+  selector:
+    matchLabels: {app: go-init-generator}
+  template:
+    metadata:
+      labels: {app: go-init-generator}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: generator
+          image: go-init/generator
+          volumeMounts:
+            - name: config
+              mountPath: /service/config.yml
+              subPath: config.yml
+              readOnly: true
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
+      volumes:
+        - name: config
+          configMap: {name: generator-config}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: go-init-publisher
+spec:
+  selector:
+    matchLabels: {app: go-init-publisher}
+  template:
+    metadata:
+      labels: {app: go-init-publisher}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: publisher
+          image: go-init/publisher
+          ports:
+            - containerPort: 60024
+          envFrom:
+            - secretRef: {name: go-init-minio}
+          env:
+            - name: STORAGE_PATH
+              value: /tmp/go-init-storage
+          readinessProbe:
+            grpc: {port: 60024}
+          volumeMounts:
+            - name: config
+              mountPath: /service/config.yml
+              subPath: config.yml
+              readOnly: true
+      volumes:
+        - name: config
+          configMap: {name: publisher-config}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: go-init-publisher
+spec:
+  selector: {app: go-init-publisher}
+  ports:
+    - port: 60024

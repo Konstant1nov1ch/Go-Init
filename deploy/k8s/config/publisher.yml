@@ -1,0 +1,24 @@
+http_server:
+  env: k8s
+  name: go-init-publisher
+  port: 8086
+  timeout: 15s
+  idle_timeout: 60s
+grpc_server:
+  port: 60024
+logger:
+  level: INFO
+  format: json
+kafka:
+  enabled: true
+  addresses: ["go-init-kafka:29092"]
+  producer_config:
+    enabled: true
+    topics:
+      - id: go-init-done
+        name: go-init-done
+        is_enabled: true
+minio:
+  endpoint: "go-init-minio:9000"
+  default_bucket: go-init-archives
+  public_access_url: /archives

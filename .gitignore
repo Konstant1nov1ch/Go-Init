@@ -19,3 +19,10 @@ virtualization/reports/high-load-test-*-metrics.json
 *.json.gz
 virtualization/k6/rps_chart.png
 virtualization/data/go-init-postgres/postgresql/data/*
+
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.kubeconfig
+*.local.env
