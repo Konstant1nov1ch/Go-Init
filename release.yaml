@@ -28,7 +28,7 @@ data:
             rewrite ^/archives(/.*)$ $1 break;
             proxy_set_header Host go-init-minio:9000;
             proxy_set_header Authorization "";
-            proxy_pass http://go-init-minio:9000;
+            proxy_pass http://go-init-minio-download:9000;
         }
 
         location = /version.json {
@@ -41,7 +41,7 @@ data:
     }
 kind: ConfigMap
 metadata:
-  name: frontend-config-cc4dt7kbmb
+  name: frontend-config-7gcm54f85t
   namespace: go-init
 ---
 apiVersion: v1
@@ -199,6 +199,17 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  name: go-init-minio-download
+  namespace: go-init
+spec:
+  ports:
+  - port: 9000
+  selector:
+    app: go-init-minio
+---
+apiVersion: v1
+kind: Service
+metadata:
   name: go-init-publisher
   namespace: go-init
 spec:
@@ -235,7 +246,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       containers:
-      - image: ghcr.io/konstant1nov1ch/go-init-frontend:5d809f26edf140c6348a3db8648687e536028789
+      - image: ghcr.io/konstant1nov1ch/go-init-frontend:eaad8c17ebf806d80f748233b0ea8f11892478a4
         name: frontend
         ports:
         - containerPort: 8080
@@ -252,7 +263,7 @@ spec:
           readOnly: true
       volumes:
       - configMap:
-          name: frontend-config-cc4dt7kbmb
+          name: frontend-config-7gcm54f85t
         name: config
       - name: demo-auth
         secret:
@@ -274,7 +285,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       containers:
-      - image: ghcr.io/konstant1nov1ch/go-init-generator:5d809f26edf140c6348a3db8648687e536028789
+      - image: ghcr.io/konstant1nov1ch/go-init-generator:eaad8c17ebf806d80f748233b0ea8f11892478a4
         name: generator
         resources:
           limits:
@@ -315,7 +326,7 @@ spec:
             secretKeyRef:
               key: POSTGRES_PASSWORD
               name: go-init-postgres
-        image: ghcr.io/konstant1nov1ch/go-init-manager:5d809f26edf140c6348a3db8648687e536028789
+        image: ghcr.io/konstant1nov1ch/go-init-manager:eaad8c17ebf806d80f748233b0ea8f11892478a4
         name: manager
         ports:
         - containerPort: 60013
@@ -355,7 +366,7 @@ spec:
         envFrom:
         - secretRef:
             name: go-init-minio
-        image: ghcr.io/konstant1nov1ch/go-init-publisher:5d809f26edf140c6348a3db8648687e536028789
+        image: ghcr.io/konstant1nov1ch/go-init-publisher:eaad8c17ebf806d80f748233b0ea8f11892478a4
         name: publisher
         ports:
         - containerPort: 60024
@@ -530,3 +541,32 @@ spec:
       resources:
         requests:
           storage: 2Gi
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: go-init-kafka-topics
+  namespace: go-init
+spec:
+  activeDeadlineSeconds: 240
+  template:
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - |
+          kafka_topics=/opt/kafka/bin/kafka-topics.sh
+          broker=go-init-kafka:29092
+          until "$kafka_topics" --bootstrap-server "$broker" --list >/dev/null; do
+            sleep 2
+          done
+          for topic in go-init-processing go-init-done; do
+            "$kafka_topics" --bootstrap-server "$broker" --create --if-not-exists \
+              --topic "$topic" --partitions 1 --replication-factor 1
+          done
+        command:
+        - /bin/bash
+        - -ec
+        image: apache/kafka:4.1.1
+        name: create-topics
+      restartPolicy: OnFailure
