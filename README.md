@@ -137,6 +137,8 @@ make run
 
 ## Deployment
 
+[Open the Go-Init stand](https://quick-pony-1506.a.tuna.free) (demo credentials required).
+
 The two-node K3s stand is described in the [deployment guide](deploy/README.md)
 and the [course report](docs/report.md). To run all services locally with Docker Compose:
 
